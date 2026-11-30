@@ -57,7 +57,7 @@ export class ProviderFactory {
         baseUrl: "https://generativelanguage.googleapis.com/v1beta",
         apiKey: ENV.ai.gemini.apiKey,
         model: ENV.ai.gemini.model,
-        enabled: Boolean(ENV.ai.gemini.apiKey),
+        enabled: ENV.ai.mode !== "local" && Boolean(ENV.ai.gemini.apiKey),
         timeout: ENV.ai.timeout,
       },
       {
@@ -66,7 +66,7 @@ export class ProviderFactory {
         baseUrl: "https://api.groq.com/openai/v1",
         apiKey: ENV.ai.groq.apiKey,
         model: ENV.ai.groq.model,
-        enabled: Boolean(ENV.ai.groq.apiKey),
+        enabled: ENV.ai.mode !== "local" && Boolean(ENV.ai.groq.apiKey),
         timeout: ENV.ai.timeout,
       },
       {
@@ -75,7 +75,7 @@ export class ProviderFactory {
         baseUrl: ENV.ai.openai.baseURL,
         apiKey: ENV.ai.openai.apiKey,
         model: ENV.ai.openai.model,
-        enabled: Boolean(ENV.ai.openai.apiKey),
+        enabled: ENV.ai.mode !== "local" && Boolean(ENV.ai.openai.apiKey),
         timeout: ENV.ai.timeout,
       },
       {
