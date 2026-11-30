@@ -137,7 +137,8 @@ export class AgentExecutor {
       taskId: task.id,
       agentId: task.assignedAgentId,
       status: "running",
-      startedAt
+      startedAt,
+      completedAt: startedAt
     };
 
     const agent = this.agents.get(task.assignedAgentId);
