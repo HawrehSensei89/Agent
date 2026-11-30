@@ -9,7 +9,8 @@ AKURA is an Electron desktop AI assistant with a React interface, cloud/local mo
 - Gemini, Groq, OpenAI-compatible, and Ollama provider adapters
 - Provider fallback when `AKURA_AI_MODE=both`
 - In-memory chat context for the current app session
-- Local JSON memory module
+- Explicitly managed local memories exposed to the renderer through validated IPC; memories are not silently injected into cloud prompts
+- Local JSON memory module with explicit list, search, create, and delete IPC operations (manual writes only)
 - Browser window with HTTPS URL validation and page-text extraction
 - Agent and automation scaffolding
 - Explicitly disabled sensitive agent tools until permission approval is connected
@@ -38,7 +39,7 @@ PowerShell:
 Copy-Item .env.example .env
 ```
 
-Add at least one cloud API key to `.env`, or install Ollama and pull a model matching `LOCAL_AI_MODEL`.
+For `cloud` mode, add at least one cloud API key. For `local` mode, install Ollama and pull a model matching `LOCAL_AI_MODEL`. For `both` mode, cloud keys are optional when you want to use the local Ollama provider; configured cloud providers are tried first, then Ollama.
 
 ## Development
 
