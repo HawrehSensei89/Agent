@@ -59,7 +59,7 @@ export default function App() {
     setInput("");
     setBusy(true);
     try {
-      const raw = await window.akura.ai.sendMessage(content);
+      const raw = await window.akura.ai.sendMessage(content, selectedModel || undefined);
       const result = raw as { success?: boolean; content?: string; provider?: string; model?: string; error?: string };
       if (!result?.success || !result.content) throw new Error(result?.error || "No AI provider responded. Check your .env settings or local Ollama service.");
       setMessages((old) => [...old, { id: makeId(), role: "assistant", content: result.content!, provider: result.provider, model: result.model, timestamp: Date.now() }]);
