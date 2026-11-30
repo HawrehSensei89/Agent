@@ -19,7 +19,7 @@ import {
 // ==========================================
 
 interface AIService {
-  sendMessage(message: string): Promise<unknown>;
+  sendMessage(message: string, modelId?: string): Promise<unknown>;
   getModels(): Promise<AIModel[]>;
 }
 
@@ -144,7 +144,7 @@ export function registerIpcHandlers(
 
   ipcMain.handle(
     "ai:send-message",
-    async (event, message: unknown) => {
+    async (event, message: unknown, modelId?: unknown) => {
       getSenderWindow(event);
 
       if (
@@ -161,7 +161,11 @@ export function registerIpcHandlers(
         );
       }
 
-      return aiService.sendMessage(message);
+      if (modelId !== undefined && (typeof modelId !== "string" || modelId.length > 200)) {
+        throw new Error("Invalid AI model identifier.");
+      }
+
+      return aiService.sendMessage(message, modelId as string | undefined);
     }
   );
 

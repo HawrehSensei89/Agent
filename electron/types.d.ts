@@ -1,9 +1,4 @@
-
 /// <reference types="vite/client" />
-
-// ==========================================
-// AKURA - Global Type Definitions
-// ==========================================
 
 export {};
 
@@ -13,50 +8,39 @@ declare global {
   }
 
   interface AkuraAPI {
-    // Application
     app: {
       getVersion(): Promise<string>;
       getPlatform(): string;
       quit(): void;
     };
-
-    // Window Controls
     window: {
       minimize(): void;
       maximize(): void;
       close(): void;
       isMaximized(): Promise<boolean>;
     };
-
-    // File System
     files: {
       selectFile(): Promise<string | null>;
       selectDirectory(): Promise<string | null>;
     };
-
-    // AI Engine
     ai: {
-      sendMessage(message: string): Promise<unknown>;
+      sendMessage(message: string, modelId?: string): Promise<AIResponse>;
       getModels(): Promise<AIModel[]>;
     };
-
-    // System Information
     system: {
       getInfo(): Promise<SystemInfo>;
     };
-
-    // Event System
+    browser: {
+      open(url: string): Promise<{ success: boolean; url: string }>;
+      navigate(url: string): Promise<{ success: boolean; url: string }>;
+      getPageInfo(): Promise<{ url: string; title: string; text: string }>;
+      getState(): Promise<{ isOpen: boolean; url: string | null; isLoading: boolean }>;
+      close(): Promise<{ success: boolean }>;
+    };
     events: {
-      on(
-        channel: AkuraEventChannel,
-        callback: (data: unknown) => void
-      ): () => void;
+      on(channel: AkuraEventChannel, callback: (data: unknown) => void): () => void;
     };
   }
-
-  // ==========================================
-  // AI Types
-  // ==========================================
 
   interface AIModel {
     id: string;
@@ -67,22 +51,12 @@ declare global {
   }
 
   interface AIResponse {
-    id: string;
+    success: boolean;
     content: string;
-    model: string;
-    provider: string;
-    timestamp: number;
-  }
-
-  interface AIRequest {
-    message: string;
+    provider?: string;
     model?: string;
-    conversationId?: string;
+    error?: string;
   }
-
-  // ==========================================
-  // System Types
-  // ==========================================
 
   interface SystemInfo {
     platform: string;
@@ -91,12 +65,5 @@ declare global {
     appVersion: string;
   }
 
-  // ==========================================
-  // Event Types
-  // ==========================================
-
-  type AkuraEventChannel =
-    | "ai:response"
-    | "ai:status"
-    | "system:notification";
+  type AkuraEventChannel = "ai:response" | "ai:status" | "system:notification";
 }

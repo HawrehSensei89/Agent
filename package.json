@@ -1,14 +1,14 @@
-
 {
   "name": "akura-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "AKURA AI Desktop Assistant",
   "main": "dist-electron/main.js",
   "author": "AKURA",
   "license": "MIT",
   "scripts": {
-    "dev": "concurrently \"vite\" \"tsc -p tsconfig.electron.json --watch\" \"wait-on http://localhost:5173 && electron .\"",
-    "build": "tsc -p tsconfig.json && vite build && tsc -p tsconfig.electron.json",
+    "dev": "concurrently \"vite\" \"tsc -p tsconfig.electron.json --watch\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "build": "npm run typecheck && vite build && tsc -p tsconfig.electron.json",
     "start": "electron .",
     "dist": "npm run build && electron-builder --win nsis"
   },
@@ -39,17 +39,9 @@
   "build": {
     "appId": "com.akura.desktop",
     "productName": "AKURA",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "dist-electron/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": "nsis"
-    },
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "dist-electron/**/*", "package.json", "node_modules/**/*"],
+    "win": { "target": "nsis" },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,

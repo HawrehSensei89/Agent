@@ -120,7 +120,7 @@ export const ENV = Object.freeze({
     local: {
       baseURL: getString(
         "LOCAL_AI_URL",
-        "http://127.0.0.1:11434"
+        "http://127.0.0.1:11434/v1"
       ),
 
       model: getString(
