@@ -93,8 +93,7 @@ export class AIService {
       if (!selectedProvider) {
         return { success: false, content: "", error: "The selected model is not configured." };
       }
-      const remaining = providerIds.filter((id) => id !== selectedProvider.id);
-      providerIds.splice(0, providerIds.length, selectedProvider.id, ...remaining);
+      providerIds.splice(0, providerIds.length, selectedProvider.id);
     }
     let lastError = "No configured AI provider is available.";
 
