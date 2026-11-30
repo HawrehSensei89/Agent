@@ -1,242 +1,119 @@
-// electron/main.ts
-
-import {
-  app,
-  BrowserWindow
-} from "electron";
-
+import { app, BrowserWindow } from "electron";
 import path from "node:path";
 
-// IPC
 import { registerIpcHandlers } from "./ipc";
-
-// Memory
 import { memoryManager } from "./memory";
-
-// Agents
-import {
-  AgentCoordinator,
-  agentRegistry,
-  agentToolRegistry
-} from "./agents";
-
-// ---------------------------------------------
-// Configuration
-// ---------------------------------------------
+import { AIService } from "./ai/AIService";
+import { AgentCoordinator, agentRegistry, agentToolRegistry } from "./Agents";
+import { browserService } from "./browser";
 
 const isDevelopment = !app.isPackaged;
-
 const DEV_SERVER_URL = "http://127.0.0.1:5173";
 
-// ---------------------------------------------
-// Global references
-// ---------------------------------------------
-
 let mainWindow: BrowserWindow | null = null;
-
 let agentCoordinator: AgentCoordinator | null = null;
-
-let isQuitting = false;
-
-// ---------------------------------------------
-// Create Main Window
-// ---------------------------------------------
+const aiService = new AIService();
 
 function createWindow(): void {
-  mainWindow = new BrowserWindow({
+  const window = new BrowserWindow({
     width: 1440,
     height: 900,
-
     minWidth: 1000,
     minHeight: 650,
-
     show: false,
-
     backgroundColor: "#0b0b0f",
-
     title: "AKURA",
-
     autoHideMenuBar: true,
-
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
-
       contextIsolation: true,
-
       nodeIntegration: false,
-
       sandbox: true,
-
-      webSecurity: true
-    }
+      webSecurity: true,
+    },
   });
 
-  // Show window after it is ready
-  mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
+  mainWindow = window;
+
+  window.once("ready-to-show", () => {
+    if (!window.isDestroyed()) window.show();
   });
 
-  // Prevent opening new windows
-  mainWindow.webContents.setWindowOpenHandler(() => {
-    return {
-      action: "deny"
-    };
-  });
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
-  // Prevent navigation to external websites
-  mainWindow.webContents.on("will-navigate", (event, url) => {
+  window.webContents.on("will-navigate", (event, targetUrl) => {
     try {
-      const target = new URL(url);
-
-      const isDevNavigation =
-        isDevelopment &&
-        target.origin === new URL(DEV_SERVER_URL).origin;
-
-      const isLocalFile = target.protocol === "file:";
-
-      if (!isDevNavigation && !isLocalFile) {
-        event.preventDefault();
-      }
+      const target = new URL(targetUrl);
+      const devOrigin = new URL(DEV_SERVER_URL).origin;
+      const allowed = isDevelopment && target.origin === devOrigin;
+      if (!allowed) event.preventDefault();
     } catch {
       event.preventDefault();
     }
   });
 
-  // Load application
-  if (isDevelopment) {
-    void mainWindow.loadURL(DEV_SERVER_URL);
-  } else {
-    void mainWindow.loadFile(
-      path.join(__dirname, "../dist/index.html")
-    );
-  }
+  const loadPromise = isDevelopment
+    ? window.loadURL(DEV_SERVER_URL)
+    : window.loadFile(path.join(__dirname, "../dist/index.html"));
 
-  // Clear reference when window is closed
-  mainWindow.on("closed", () => {
-    mainWindow = null;
+  void loadPromise.catch((error) => {
+    console.error("[AKURA] Failed to load renderer:", error);
+  });
+
+  window.on("closed", () => {
+    if (mainWindow === window) mainWindow = null;
   });
 }
 
-// ---------------------------------------------
-// Initialize Agents
-// ---------------------------------------------
-
 function initializeAgents(): void {
-  agentCoordinator = new AgentCoordinator(
-    agentRegistry,
-    agentToolRegistry,
-    {
-      maxConcurrentAgents: 3,
-
-      executor: {
-        // Security integration will be added later.
-        // For now, all tool operations are blocked.
-        authorizeTool: async () => {
-          return false;
-        },
-
-        // No sensitive operation can run without
-        // a real approval interface.
-        approveTool: async () => {
-          return false;
-        }
-      }
-    }
-  );
+  agentCoordinator = new AgentCoordinator(agentRegistry, agentToolRegistry, {
+    maxConcurrentAgents: 3,
+    executor: {
+      authorizeTool: async () => false,
+      approveTool: async () => false,
+    },
+  });
 }
-
-// ---------------------------------------------
-// Initialize Application Services
-// ---------------------------------------------
 
 async function initializeServices(): Promise<void> {
-  // Initialize local memory storage
   await memoryManager.initialize();
-
-  // Initialize agent system
+  await aiService.initialize();
   initializeAgents();
-
-  // Register IPC handlers
-  registerIpcHandlers();
+  registerIpcHandlers({ aiService });
 }
-
-// ---------------------------------------------
-// Application Lifecycle
-// ---------------------------------------------
 
 app.whenReady().then(async () => {
   try {
     await initializeServices();
-
     createWindow();
 
-    // macOS: recreate window when dock icon is clicked
     app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        createWindow();
-      }
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
-
   } catch (error) {
-    console.error(
-      "[AKURA] Application initialization failed:",
-      error
-    );
-
+    console.error("[AKURA] Application initialization failed:", error);
     app.quit();
   }
 });
-
-// ---------------------------------------------
-// Window Lifecycle
-// ---------------------------------------------
 
 app.on("window-all-closed", () => {
-  // Keep application running on macOS
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
+  if (process.platform !== "darwin") app.quit();
 });
 
-// ---------------------------------------------
-// Application Shutdown
-// ---------------------------------------------
-
 app.on("before-quit", () => {
-  isQuitting = true;
-
-  // Stop agent execution
   agentCoordinator?.shutdown();
-
   agentCoordinator = null;
-
+  browserService.close();
+  void aiService.dispose();
   mainWindow = null;
 });
 
-// ---------------------------------------------
-// Process Error Handling
-// ---------------------------------------------
-
 process.on("uncaughtException", (error) => {
-  console.error(
-    "[AKURA] Uncaught Exception:",
-    error
-  );
+  console.error("[AKURA] Uncaught exception:", error);
 });
 
 process.on("unhandledRejection", (reason) => {
-  console.error(
-    "[AKURA] Unhandled Promise Rejection:",
-    reason
-  );
+  console.error("[AKURA] Unhandled rejection:", reason);
 });
 
-// ---------------------------------------------
-// Development Helpers
-// ---------------------------------------------
-
-if (isDevelopment) {
-  console.log("[AKURA] Running in development mode");
-}
-
-console.log("[AKURA] Main process loaded");
+if (isDevelopment) console.info("[AKURA] Development mode");
