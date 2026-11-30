@@ -67,10 +67,16 @@ declare global {
   interface MemorySearchItem { memory: MemoryItem; score: number; }
 
   interface SystemInfo {
+    appVersion: string;
     platform: string;
     architecture: string;
     release: string;
-    appVersion: string;
+    operatingSystem: string;
+    hostname: string;
+    cpu: { model: string; cores: number; speedMHz: number };
+    memory: { totalBytes: number; freeBytes: number; usedBytes: number; usagePercent: number };
+    uptimeSeconds: number;
+    process: { pid: number; uptimeSeconds: number; memoryUsageBytes: number; heapUsedBytes: number; heapTotalBytes: number };
   }
 
   type AkuraEventChannel = "ai:response" | "ai:status" | "system:notification";
