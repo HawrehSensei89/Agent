@@ -58,6 +58,14 @@ declare global {
     error?: string;
   }
 
+  type MemoryCategory = "personal" | "preference" | "project" | "learning" | "work" | "general";
+  interface MemoryItem {
+    id: string; content: string; category: MemoryCategory; tags: string[];
+    source: "manual" | "conversation" | "imported"; pinned: boolean;
+    createdAt: number; updatedAt: number; expiresAt?: number;
+  }
+  interface MemorySearchItem { memory: MemoryItem; score: number; }
+
   interface SystemInfo {
     platform: string;
     architecture: string;

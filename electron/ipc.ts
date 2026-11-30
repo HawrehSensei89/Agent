@@ -9,6 +9,8 @@ import {
 } from "electron";
 
 import os from "node:os";
+import { memoryManager } from "./memory";
+import type { MemoryCategory } from "./memory/types";
 
 import {
   registerBrowserIpcHandlers

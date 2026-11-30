@@ -165,15 +165,19 @@ export function validateEnvironment(): string[] {
   const errors: string[] = [];
 
   if (
-    (ENV.ai.mode === "cloud" || ENV.ai.mode === "both") &&
+    ENV.ai.mode === "cloud" &&
     !ENV.ai.gemini.apiKey &&
     !ENV.ai.groq.apiKey &&
     !ENV.ai.openai.apiKey
   ) {
     errors.push(
-      "Cloud mode is enabled, but no cloud AI API key is configured."
+      "Cloud mode requires at least one configured cloud AI API key."
     );
   }
+
+  // In "both" mode, cloud credentials are optional: Ollama remains a
+  // valid fallback provider and the application must still be able to start.
+  // Provider availability is checked by AIService at runtime.
 
   if (
     ENV.ai.mode === "local" &&
