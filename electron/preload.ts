@@ -17,7 +17,7 @@ const AKURA_API = {
     selectDirectory: (): Promise<string | null> => ipcRenderer.invoke("files:select-directory"),
   },
   ai: {
-    sendMessage: (message: string): Promise<unknown> => ipcRenderer.invoke("ai:send-message", message),
+    sendMessage: (message: string, modelId?: string): Promise<unknown> => ipcRenderer.invoke("ai:send-message", message, modelId),
     getModels: (): Promise<unknown[]> => ipcRenderer.invoke("ai:get-models"),
   },
   system: {
