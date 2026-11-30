@@ -1,22 +1,7 @@
-
 import { randomUUID } from "node:crypto";
 
-// ==========================================
-// AKURA - AI Provider Architecture
-// ==========================================
-
-export type AIProviderType =
-  | "gemini"
-  | "groq"
-  | "openai"
-  | "anthropic"
-  | "ollama"
-  | "custom";
-
-export type AIMessageRole =
-  | "system"
-  | "user"
-  | "assistant";
+export type AIProviderType = "gemini" | "groq" | "openai" | "anthropic" | "ollama" | "custom";
+export type AIMessageRole = "system" | "user" | "assistant";
 
 export interface AIProviderMessage {
   role: AIMessageRole;
@@ -36,11 +21,7 @@ export interface AIProviderResponse {
   content: string;
   model: string;
   provider: AIProviderType;
-  usage?: {
-    promptTokens?: number;
-    completionTokens?: number;
-    totalTokens?: number;
-  };
+  usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number };
   timestamp: number;
 }
 
@@ -63,94 +44,41 @@ export interface AIProviderConfig {
   timeout?: number;
 }
 
-// ==========================================
-// Provider Interface
-// ==========================================
-
 export interface IAIProvider {
   readonly id: AIProviderType;
-
   readonly info: AIProviderInfo;
-
   initialize(config: AIProviderConfig): Promise<void>;
-
-  generate(
-    request: AIProviderRequest
-  ): Promise<AIProviderResponse>;
-
+  generate(request: AIProviderRequest): Promise<AIProviderResponse>;
   isAvailable(): Promise<boolean>;
-
   dispose?(): Promise<void>;
 }
 
-// ==========================================
-// Abstract Provider
-// ==========================================
-
-export abstract class BaseAIProvider
-  implements IAIProvider
-{
+export abstract class BaseAIProvider implements IAIProvider {
   abstract readonly id: AIProviderType;
-
   abstract readonly info: AIProviderInfo;
-
   protected config!: AIProviderConfig;
-
   protected initialized = false;
 
-  async initialize(
-    config: AIProviderConfig
-  ): Promise<void> {
-    if (!config.enabled) {
-      throw new Error(
-        `${config.name} provider is disabled.`
-      );
+  async initialize(config: AIProviderConfig): Promise<void> {
+    if (!config.enabled) throw new Error(`${config.name} provider is disabled.`);
+    if (!config.model?.trim()) throw new Error("AI model is required.");
+    if (this.info.requiresApiKey && !config.apiKey?.trim()) {
+      throw new Error(`${config.name} API key is missing.`);
     }
-
-    if (!config.model) {
-      throw new Error("AI model is required.");
-    }
-
-    if (
-      config.apiKey === "" &&
-      this.info.requiresApiKey
-    ) {
-      throw new Error(
-        `${config.name} API key is missing.`
-      );
-    }
-
+    if (!config.baseUrl?.trim()) throw new Error(`${config.name} base URL is missing.`);
     this.config = config;
     this.initialized = true;
   }
 
-  abstract generate(
-    request: AIProviderRequest
-  ): Promise<AIProviderResponse>;
-
+  abstract generate(request: AIProviderRequest): Promise<AIProviderResponse>;
   abstract isAvailable(): Promise<boolean>;
 
-  protected createResponse(
-    content: string,
-    model: string,
-    usage?: AIProviderResponse["usage"]
-  ): AIProviderResponse {
-    return {
-      id: randomUUID(),
-      content,
-      model,
-      provider: this.id,
-      usage,
-      timestamp: Date.now(),
-    };
+  protected createResponse(content: string, model: string, usage?: AIProviderResponse["usage"]): AIProviderResponse {
+    return { id: randomUUID(), content, model, provider: this.id, usage, timestamp: Date.now() };
   }
 
   protected ensureInitialized(): void {
-    if (!this.initialized) {
-      throw new Error(
-        `${this.info.name} is not initialized.`
-      );
-    }
+    if (!this.initialized) throw new Error(`${this.info.name} is not initialized.`);
   }
 
   async dispose(): Promise<void> {
@@ -158,35 +86,17 @@ export abstract class BaseAIProvider
   }
 }
 
-// ==========================================
-// Provider Registry
-// ==========================================
-
 export class AIProviderRegistry {
-  private providers = new Map<
-    AIProviderType,
-    IAIProvider
-  >();
+  private providers = new Map<AIProviderType, IAIProvider>();
 
   register(provider: IAIProvider): void {
-    if (this.providers.has(provider.id)) {
-      throw new Error(
-        `Provider ${provider.id} already registered.`
-      );
-    }
-
+    if (this.providers.has(provider.id)) throw new Error(`Provider ${provider.id} already registered.`);
     this.providers.set(provider.id, provider);
   }
 
   get(id: AIProviderType): IAIProvider {
     const provider = this.providers.get(id);
-
-    if (!provider) {
-      throw new Error(
-        `Provider ${id} is not registered.`
-      );
-    }
-
+    if (!provider) throw new Error(`Provider ${id} is not registered.`);
     return provider;
   }
 
@@ -195,106 +105,33 @@ export class AIProviderRegistry {
   }
 
   getAll(): IAIProvider[] {
-    return Array.from(this.providers.values());
+    return [...this.providers.values()];
   }
 
   async getAvailable(): Promise<IAIProvider[]> {
-    const results = await Promise.all(
-      this.getAll().map(async (provider) => ({
-        provider,
-        available: await provider.isAvailable().catch(
-          () => false
-        ),
-      }))
-    );
-
-    return results
-      .filter((result) => result.available)
-      .map((result) => result.provider);
+    const checks = await Promise.all(this.getAll().map(async (provider) => ({
+      provider,
+      available: await provider.isAvailable().catch(() => false),
+    })));
+    return checks.filter((entry) => entry.available).map((entry) => entry.provider);
   }
 
   async disposeAll(): Promise<void> {
-    await Promise.all(
-      this.getAll().map(async (provider) => {
-        await provider.dispose?.();
-      })
-    );
-
+    await Promise.all(this.getAll().map((provider) => provider.dispose?.()));
     this.providers.clear();
   }
 }
 
-// ==========================================
-// Default Provider Information
-// ==========================================
-
 export const AI_PROVIDER_CATALOG: AIProviderInfo[] = [
-  {
-    id: "gemini",
-    name: "Google Gemini",
-    models: ["gemini-2.5-flash"],
-    requiresApiKey: true,
-    supportsStreaming: true,
-    supportsTools: true,
-  },
-  {
-    id: "groq",
-    name: "Groq",
-    models: ["llama-3.3-70b-versatile"],
-    requiresApiKey: true,
-    supportsStreaming: true,
-    supportsTools: true,
-  },
-  {
-    id: "openai",
-    name: "OpenAI",
-    models: ["gpt-4.1-mini"],
-    requiresApiKey: true,
-    supportsStreaming: true,
-    supportsTools: true,
-  },
-  {
-    id: "anthropic",
-    name: "Anthropic Claude",
-    models: ["claude-sonnet-4-20250514"],
-    requiresApiKey: true,
-    supportsStreaming: true,
-    supportsTools: true,
-  },
-  {
-    id: "ollama",
-    name: "Ollama Local",
-    models: ["llama3.2"],
-    requiresApiKey: false,
-    supportsStreaming: true,
-    supportsTools: false,
-  },
+  { id: "gemini", name: "Google Gemini", models: ["gemini-2.5-flash"], requiresApiKey: true, supportsStreaming: false, supportsTools: false },
+  { id: "groq", name: "Groq", models: ["llama-3.3-70b-versatile"], requiresApiKey: true, supportsStreaming: false, supportsTools: false },
+  { id: "openai", name: "OpenAI", models: ["gpt-4.1-mini"], requiresApiKey: true, supportsStreaming: false, supportsTools: false },
+  { id: "anthropic", name: "Anthropic Claude", models: [], requiresApiKey: true, supportsStreaming: false, supportsTools: false },
+  { id: "ollama", name: "Ollama Local", models: ["llama3.2"], requiresApiKey: false, supportsStreaming: false, supportsTools: false },
 ];
 
-// ==========================================
-// Provider Factory
-// ==========================================
-
-export function createProviderConfig(
-  id: AIProviderType,
-  overrides: Partial<AIProviderConfig> = {}
-): AIProviderConfig {
-  const info = AI_PROVIDER_CATALOG.find(
-    (provider) => provider.id === id
-  );
-
-  if (!info) {
-    throw new Error(
-      `Unknown AI provider: ${id}`
-    );
-  }
-
-  return {
-    id,
-    name: info.name,
-    baseUrl: "",
-    model: info.models[0],
-    enabled: true,
-    ...overrides,
-  };
+export function createProviderConfig(id: AIProviderType, overrides: Partial<AIProviderConfig> = {}): AIProviderConfig {
+  const info = AI_PROVIDER_CATALOG.find((provider) => provider.id === id);
+  if (!info) throw new Error(`Unknown AI provider: ${id}`);
+  return { id, name: info.name, baseUrl: "", model: info.models[0] ?? "", enabled: true, ...overrides };
 }
