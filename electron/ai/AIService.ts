@@ -73,7 +73,7 @@ export class AIService {
     }
   }
 
-  async sendMessage(message: string): Promise<AIServiceResponse> {
+  async sendMessage(message: string, modelId?: string): Promise<AIServiceResponse> {
     await this.initialize();
 
     const content = message.trim();
@@ -84,6 +84,16 @@ export class AIService {
     const userMessage: AIProviderMessage = { role: "user", content };
     const messages = [...this.history, userMessage];
     const providerIds = this.getProviderOrder();
+    if (modelId) {
+      const selectedProvider = this.registry.getAll().find((provider) =>
+        provider.id === modelId || provider.info.models.includes(modelId)
+      );
+      if (!selectedProvider) {
+        return { success: false, content: "", error: "The selected model is not configured." };
+      }
+      const remaining = providerIds.filter((id) => id !== selectedProvider.id);
+      providerIds.splice(0, providerIds.length, selectedProvider.id, ...remaining);
+    }
     let lastError = "No configured AI provider is available.";
 
     for (const providerId of providerIds) {
@@ -91,7 +101,7 @@ export class AIService {
 
       const provider = this.registry.get(providerId);
       try {
-        const response = await provider.generate({ messages });
+        const response = await provider.generate({ messages, ...(modelId ? { model: modelId } : {}) });
         if (!response.content?.trim()) throw new Error("The provider returned an empty response.");
 
         this.history.push(userMessage, { role: "assistant", content: response.content });
