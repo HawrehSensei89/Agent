@@ -24,7 +24,7 @@ declare global {
       selectDirectory(): Promise<string | null>;
     };
     ai: {
-      sendMessage(message: string): Promise<AIResponse>;
+      sendMessage(message: string, modelId?: string): Promise<AIResponse>;
       getModels(): Promise<AIModel[]>;
     };
     system: {
