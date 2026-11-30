@@ -6,6 +6,7 @@ on:
       - main
       - "akura/**"
   pull_request:
+    types: [opened, synchronize, reopened]
 
 jobs:
   typecheck-and-build:
