@@ -85,8 +85,10 @@ export class AIService {
     const messages = [...this.history, userMessage];
     const providerIds = this.getProviderOrder();
     if (modelId) {
+      const allowedProviders = new Set(this.getProviderOrder());
       const selectedProvider = this.registry.getAll().find((provider) =>
-        provider.id === modelId || provider.info.models.includes(modelId)
+        allowedProviders.has(provider.id) &&
+        (provider.id === modelId || provider.info.models.includes(modelId))
       );
       if (!selectedProvider) {
         return { success: false, content: "", error: "The selected model is not configured." };
